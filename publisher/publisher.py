@@ -7,7 +7,7 @@ Secrets (client_secret.json, token.json) live only in the mounted /data folder o
 Commands (docker compose run --rm publisher <cmd>):
   auth-youtube   one-time Google sign-in for the brand channel (prints a link; paste back the URL you land on)
   status         show what is scheduled / uploaded / pending
-  sync-playlists put every scheduled post already on the channel into Deep Ocean ↓ / Deep Space ↑
+  sync-playlists [--thumbnails]  put every scheduled post already on the channel into Deep Ocean ↓ / Deep Space ↑
   fix-ai-label   [VIDEO_ID ...] set + confirm the altered/synthetic content disclosure (default: all uploaded)
   test-youtube   upload ONE short as a private test video (for checking setup and for the API audit demo)
   once           run one publishing pass and exit
@@ -17,6 +17,7 @@ import datetime as dt
 import json
 import logging
 import os
+import re
 import sys
 import tempfile
 import time
@@ -128,7 +129,10 @@ def yt_upload(yt, p, schedule=True):
     status = {"privacyStatus": "private", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": True}
     if schedule:
         status["publishAt"] = p["when_dt"].astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    tags = [t.lstrip("#") for t in re.findall(r"#\w+", p.get("yt_description", "")) if t.lower() != "#shorts"]
+    tags += ["the deep field", "deep sea" if p.get("direction") == "down" else "space", "science"]
     body = {"snippet": {"title": p["yt_title"], "description": p["yt_description"], "categoryId": "28",
+                        "tags": list(dict.fromkeys(tags))[:15],
                         "defaultLanguage": "en", "defaultAudioLanguage": "en"},
             "status": status}
     try:
@@ -141,8 +145,28 @@ def yt_upload(yt, p, schedule=True):
     finally:
         os.remove(path)
     yt_ensure_ai_label(yt, vid)
+    yt_set_thumbnail(yt, vid, p)
     yt_add_to_playlist(yt, vid, p)
     return vid
+
+
+def yt_set_thumbnail(yt, vid, p):
+    """Upload the designed cover as the thumbnail. Needs a phone-verified channel; otherwise skipped with a note."""
+    from googleapiclient.http import MediaFileUpload
+    from googleapiclient.errors import HttpError
+    if not p.get("cover"):
+        return False
+    path = download(p["cover"], ".jpg")
+    try:
+        yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(path, mimetype="image/jpeg")).execute()
+        log.info("YouTube: thumbnail set for %s", vid)
+        return True
+    except HttpError as e:
+        log.warning("YouTube: thumbnail not set for %s (%s). Verify the channel at youtube.com/verify to allow custom thumbnails",
+                    vid, getattr(e, "reason", e))
+        return False
+    finally:
+        os.remove(path)
 
 
 def yt_can_manage_playlists(yt):
@@ -321,6 +345,8 @@ def main():
             vid = vids.get(p.get("yt_title", "").casefold())
             if vid:
                 yt_add_to_playlist(yt, vid, p)
+                if "--thumbnails" in sys.argv:
+                    yt_set_thumbnail(yt, vid, p)
                 print(f"{p['key']:12} {PLAYLISTS[p['direction']][0]:14} {vid}")
     elif cmd == "status":
         status()
