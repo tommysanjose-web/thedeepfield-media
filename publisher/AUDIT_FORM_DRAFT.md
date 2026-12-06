@@ -1,5 +1,8 @@
 # YouTube API Services audit: draft answers
 
+> **Update (Dec 2026):** Since 2 Nov 2026 Google no longer forces API uploads from unverified projects to private, and no audit is needed for uploads within the default quota (https://developers.google.com/youtube/data/revision_history). The audit steps below are **no longer required**. Enable posting after one supervised test (read back `status.privacyStatus`/`publishAt` on the first upload).
+
+
 Form: https://support.google.com/youtube/contact/yt_api_form (choose the audit / "API client is restricted to private uploads" option).
 Edit anything that doesn't match your details. Use the **Deep Field** Google Cloud project number (shown on the project dashboard).
 

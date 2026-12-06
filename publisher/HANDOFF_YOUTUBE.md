@@ -1,5 +1,8 @@
 # Handoff: YouTube auto-publishing on the home server
 
+> **Update (Dec 2026):** Since 2 Nov 2026 Google no longer forces API uploads from unverified projects to private, and no audit is needed for uploads within the default quota (https://developers.google.com/youtube/data/revision_history). The audit steps below are **no longer required**. Enable posting after one supervised test (read back `status.privacyStatus`/`publishAt` on the first upload).
+
+
 **For:** the Codex overseer agent with shell access to the owner's Ubuntu + Docker home server.
 **Goal:** `deepfield-publisher` running on the server, signed in to The Deep Field's YouTube channel, tested, and the YouTube API audit submitted. After approval, flip one switch and YouTube is fully automatic.
 

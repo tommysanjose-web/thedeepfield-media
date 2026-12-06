@@ -5,7 +5,7 @@ services:
     restart: unless-stopped
     environment:
       TZ: Europe/London
-      YT_ENABLED: "false"        # set to "true" once YouTube approves the API audit
+      YT_ENABLED: "false"        # set to "true" after one supervised test upload (no audit needed since Nov 2026)
       TIKTOK_ENABLED: "false"    # set to "true" once TikTok approves the app
       START_FROM: "2026-W53/01"  # earlier weeks were scheduled by hand
       INTERVAL_MIN: "30"

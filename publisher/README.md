@@ -1,5 +1,8 @@
 # deepfield-publisher (home server)
 
+> **Update (Dec 2026):** Since 2 Nov 2026 Google no longer forces API uploads from unverified projects to private, and no audit is needed for uploads within the default quota (https://developers.google.com/youtube/data/revision_history). The audit steps below are **no longer required**. Enable posting after one supervised test (read back `status.privacyStatus`/`publishAt` on the first upload).
+
+
 Posts The Deep Field's Shorts to **YouTube** (now) and **TikTok** (after approval) from your own server.
 It reads `schedule.json` from this repo, uploads each upcoming Short to YouTube **ahead of time as a scheduled
 video** (release time = the post's UK time), and never duplicates videos you scheduled by hand.
