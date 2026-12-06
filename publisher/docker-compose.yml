@@ -1,0 +1,13 @@
+services:
+  publisher:
+    build: .
+    container_name: deepfield-publisher
+    restart: unless-stopped
+    environment:
+      TZ: Europe/London
+      YT_ENABLED: "false"        # set to "true" once YouTube approves the API audit
+      TIKTOK_ENABLED: "false"    # set to "true" once TikTok approves the app
+      START_FROM: "2026-W53/01"  # earlier weeks were scheduled by hand
+      INTERVAL_MIN: "30"
+    volumes:
+      - ./data:/data             # client_secret.json, token.json, state.json, publisher.log (never commit)
