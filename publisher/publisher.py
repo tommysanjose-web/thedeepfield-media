@@ -216,8 +216,17 @@ def yt_add_to_playlist(yt, vid, p):
     pid = yt_playlist_id(yt, p["direction"])
     if vid in yt_playlist_video_ids(yt, pid):
         return True
-    yt.playlistItems().insert(part="snippet", body={"snippet": {
-        "playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": vid}}}).execute()
+    from googleapiclient.errors import HttpError
+    for attempt in range(6):  # a just-created playlist can briefly return playlistNotFound
+        try:
+            yt.playlistItems().insert(part="snippet", body={"snippet": {
+                "playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": vid}}}).execute()
+            break
+        except HttpError as e:
+            if "playlistNotFound" in str(e) and attempt < 5:
+                time.sleep(5 * (attempt + 1))
+                continue
+            raise
     log.info("YouTube: added %s (%s) to '%s'", p.get("key"), vid, PLAYLISTS[p["direction"]][0])
     return True
 
