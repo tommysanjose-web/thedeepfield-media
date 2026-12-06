@@ -78,7 +78,7 @@ docker compose up -d && docker compose logs --tail=20
 2. `docker compose up -d` then `docker compose logs -f` for one pass.
 ✅ Log lines like `YouTube: 2026-W53/01 scheduled for 2026-12-28T19:00 UK ... -> https://youtu.be/...`.
 ✅ `docker compose run --rm publisher status` shows video IDs for the next 7 days.
-👤 Spot-check one in YouTube Studio: **Scheduled** at the right time, "Not made for kids", altered content = Yes.
+👤 Spot-check one in YouTube Studio: **Scheduled** at the right time, "Not made for kids", AI use = Yes (Studio: Details → Show more → "AI use").
 
 ## Maintenance
 - Update: `cd /opt/thedeepfield-media && git pull && cd publisher && docker compose up -d --build`

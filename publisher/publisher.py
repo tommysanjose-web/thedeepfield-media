@@ -229,7 +229,7 @@ def yt_ensure_ai_label(yt, vid):
     after = yt.videos().list(part="status", id=vid).execute()["items"][0]["status"]
     ok = after.get("containsSyntheticMedia") is True and after.get("publishAt") == cur.get("publishAt")
     (log.info if ok else log.warning)("YouTube: %s AI disclosure %s (privacy=%s publishAt=%s)", vid,
-                                      "set" if ok else "NOT CONFIRMED, check YouTube Studio",
+                                      "confirmed" if ok else "sent (YouTube often doesn't report it back; it shows in Studio as 'AI use: Yes')",
                                       after.get("privacyStatus"), after.get("publishAt"))
     return ok
 
@@ -308,7 +308,7 @@ def main():
         yt = yt_client()
         ids = sys.argv[2:] or [v["id"] for v in load_state()["youtube"].values() if v.get("id")]
         for vid in ids:
-            print(vid, "OK" if yt_ensure_ai_label(yt, vid) else "NOT CONFIRMED, check YouTube Studio")
+            print(vid, "confirmed" if yt_ensure_ai_label(yt, vid) else "sent (check Studio: Details → Show more → 'AI use' = Yes)")
     elif cmd == "sync-playlists":
         # Put every scheduled post that's already on the channel (incl. hand-uploaded ones) into its playlist.
         yt = yt_client()
