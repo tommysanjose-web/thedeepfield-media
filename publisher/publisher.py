@@ -7,6 +7,7 @@ Secrets (client_secret.json, token.json) live only in the mounted /data folder o
 Commands (docker compose run --rm publisher <cmd>):
   auth-youtube   one-time Google sign-in for the brand channel (prints a link; paste back the URL you land on)
   status         show what is scheduled / uploaded / pending
+  fix-ai-label   [VIDEO_ID ...] set + confirm the altered/synthetic content disclosure (default: all uploaded)
   test-youtube   upload ONE short as a private test video (for checking setup and for the API audit demo)
   once           run one publishing pass and exit
   run            (default) loop forever: a pass every INTERVAL_MIN minutes
@@ -131,9 +132,33 @@ def yt_upload(yt, p, schedule=True):
         resp = None
         while resp is None:
             _, resp = req.next_chunk()
-        return resp["id"]
+        vid = resp["id"]
     finally:
         os.remove(path)
+    yt_ensure_ai_label(yt, vid)
+    return vid
+
+
+def yt_ensure_ai_label(yt, vid):
+    """Set the 'altered or synthetic content' disclosure and confirm it on readback.
+
+    videos.insert doesn't always keep containsSyntheticMedia, so re-apply it with videos.update. The update
+    replaces the whole status part, so the current privacy/publishAt/kids values are copied over unchanged.
+    """
+    cur = yt.videos().list(part="status", id=vid).execute()["items"][0]["status"]
+    if cur.get("containsSyntheticMedia") is True:
+        return True
+    keep = {k: cur[k] for k in ("privacyStatus", "publishAt", "embeddable", "license",
+                                "publicStatsViewable", "selfDeclaredMadeForKids") if k in cur}
+    keep.setdefault("selfDeclaredMadeForKids", False)
+    keep["containsSyntheticMedia"] = True
+    yt.videos().update(part="status", body={"id": vid, "status": keep}).execute()
+    after = yt.videos().list(part="status", id=vid).execute()["items"][0]["status"]
+    ok = after.get("containsSyntheticMedia") is True and after.get("publishAt") == cur.get("publishAt")
+    (log.info if ok else log.warning)("YouTube: %s AI disclosure %s (privacy=%s publishAt=%s)", vid,
+                                      "set" if ok else "NOT CONFIRMED, check YouTube Studio",
+                                      after.get("privacyStatus"), after.get("publishAt"))
+    return ok
 
 
 def youtube_pass(state):
@@ -206,6 +231,11 @@ def main():
         p = dict(p, yt_title="[TEST] " + p["yt_title"])
         vid = yt_upload(yt_client(), p, schedule=False)
         print(f"Uploaded private test video: https://youtu.be/{vid} (delete it in YouTube Studio afterwards)")
+    elif cmd == "fix-ai-label":
+        yt = yt_client()
+        ids = sys.argv[2:] or [v["id"] for v in load_state()["youtube"].values() if v.get("id")]
+        for vid in ids:
+            print(vid, "OK" if yt_ensure_ai_label(yt, vid) else "NOT CONFIRMED, check YouTube Studio")
     elif cmd == "status":
         status()
     elif cmd == "once":
