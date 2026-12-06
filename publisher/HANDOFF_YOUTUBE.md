@@ -24,7 +24,7 @@ In the Google account that owns the existing **"Deep Field"** Cloud project (the
 1. console.cloud.google.com → project **Deep Field**.
 2. **Google Auth Platform / OAuth consent screen**:
    - Audience **External**; app name **Deep Field Publisher**; user support + developer contact = owner's email.
-   - **Scopes / Data access:** add `https://www.googleapis.com/auth/youtube.upload` and `https://www.googleapis.com/auth/youtube.readonly`.
+   - **Scopes / Data access:** add `https://www.googleapis.com/auth/youtube.upload`, `https://www.googleapis.com/auth/youtube.readonly` and `https://www.googleapis.com/auth/youtube.force-ssl` (playlists).
    - **Test users:** add the **brand Gmail** that owns the YouTube channel.
    - **Publishing status → Publish app → In production.** (In "Testing", refresh tokens expire after 7 days. "Unverified" is fine for a single-user tool.)
 3. **Credentials → Create credentials → OAuth client ID → Desktop app** → name `deepfield-publisher` → **Download JSON**.

@@ -7,6 +7,7 @@ Secrets (client_secret.json, token.json) live only in the mounted /data folder o
 Commands (docker compose run --rm publisher <cmd>):
   auth-youtube   one-time Google sign-in for the brand channel (prints a link; paste back the URL you land on)
   status         show what is scheduled / uploaded / pending
+  sync-playlists put every scheduled post already on the channel into Deep Ocean ↓ / Deep Space ↑
   fix-ai-label   [VIDEO_ID ...] set + confirm the altered/synthetic content disclosure (default: all uploaded)
   test-youtube   upload ONE short as a private test video (for checking setup and for the API audit demo)
   once           run one publishing pass and exit
@@ -33,7 +34,11 @@ LOOKAHEAD_DAYS = int(os.environ.get("YT_LOOKAHEAD_DAYS", "7"))
 MAX_UPLOADS_PER_PASS = int(os.environ.get("YT_MAX_UPLOADS_PER_PASS", "3"))  # stays well inside the daily API quota
 INTERVAL_MIN = int(os.environ.get("INTERVAL_MIN", "30"))
 UK = ZoneInfo("Europe/London")
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly"]
+PLAYLIST_SCOPE = "https://www.googleapis.com/auth/youtube.force-ssl"  # needed to add videos to playlists
+SCOPES = ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube.readonly", PLAYLIST_SCOPE]
+YT_PLAYLISTS = os.environ.get("YT_PLAYLISTS", "true").lower() == "true"
+PLAYLISTS = {"down": ("Deep Ocean ↓", "Dives into the deep sea: places, creatures and mysteries no human can survive. New Shorts every week."),
+             "up": ("Deep Space ↑", "Launches into deep space: planets, stars and the edge of what we know. New Shorts every week.")}
 REDIRECT = "http://localhost:8765/"
 
 DATA.mkdir(parents=True, exist_ok=True)
@@ -73,7 +78,7 @@ def yt_credentials(interactive=False):
     from google.auth.transport.requests import Request
     tok = DATA / "token.json"
     if tok.exists():
-        creds = Credentials.from_authorized_user_file(str(tok), SCOPES)
+        creds = Credentials.from_authorized_user_file(str(tok))  # keep the scopes actually granted
         if creds.expired and creds.refresh_token:
             creds.refresh(Request())
             tok.write_text(creds.to_json())
@@ -136,7 +141,75 @@ def yt_upload(yt, p, schedule=True):
     finally:
         os.remove(path)
     yt_ensure_ai_label(yt, vid)
+    yt_add_to_playlist(yt, vid, p)
     return vid
+
+
+def yt_can_manage_playlists(yt):
+    creds = yt._http.credentials
+    granted = set(getattr(creds, "granted_scopes", None) or creds.scopes or [])
+    if PLAYLIST_SCOPE not in granted:
+        log.warning("YouTube: playlists skipped. Re-run `auth-youtube` to grant playlist access.")
+        return False
+    return True
+
+
+def yt_playlist_id(yt, direction, _cache={}):
+    if direction in _cache:
+        return _cache[direction]
+    title, desc = PLAYLISTS[direction]
+    token = None
+    while True:
+        r = yt.playlists().list(part="snippet", mine=True, maxResults=50, pageToken=token).execute()
+        for pl in r.get("items", []):
+            if pl["snippet"]["title"].casefold() == title.casefold():
+                _cache[direction] = pl["id"]
+                return pl["id"]
+        token = r.get("nextPageToken")
+        if not token:
+            break
+    pl = yt.playlists().insert(part="snippet,status", body={
+        "snippet": {"title": title, "description": desc, "defaultLanguage": "en"},
+        "status": {"privacyStatus": "public"}}).execute()
+    log.info("YouTube: created playlist '%s' (%s)", title, pl["id"])
+    _cache[direction] = pl["id"]
+    return pl["id"]
+
+
+def yt_playlist_video_ids(yt, playlist_id):
+    ids, token = set(), None
+    while True:
+        r = yt.playlistItems().list(part="contentDetails", playlistId=playlist_id, maxResults=50, pageToken=token).execute()
+        ids |= {i["contentDetails"]["videoId"] for i in r.get("items", [])}
+        token = r.get("nextPageToken")
+        if not token:
+            return ids
+
+
+def yt_add_to_playlist(yt, vid, p):
+    if not YT_PLAYLISTS or "direction" not in p or not yt_can_manage_playlists(yt):
+        return False
+    pid = yt_playlist_id(yt, p["direction"])
+    if vid in yt_playlist_video_ids(yt, pid):
+        return True
+    yt.playlistItems().insert(part="snippet", body={"snippet": {
+        "playlistId": pid, "resourceId": {"kind": "youtube#video", "videoId": vid}}}).execute()
+    log.info("YouTube: added %s (%s) to '%s'", p.get("key"), vid, PLAYLISTS[p["direction"]][0])
+    return True
+
+
+def yt_channel_videos(yt):
+    """{casefolded title: video id} for every upload on the channel (incl. private/scheduled)."""
+    ch = yt.channels().list(part="contentDetails", mine=True).execute()["items"][0]
+    uploads = ch["contentDetails"]["relatedPlaylists"]["uploads"]
+    out, token = {}, None
+    while True:
+        r = yt.playlistItems().list(part="snippet,contentDetails", playlistId=uploads, maxResults=50, pageToken=token).execute()
+        for i in r.get("items", []):
+            out[i["snippet"]["title"].casefold()] = i["contentDetails"]["videoId"]
+        token = r.get("nextPageToken")
+        if not token:
+            return out
 
 
 def yt_ensure_ai_label(yt, vid):
@@ -236,6 +309,19 @@ def main():
         ids = sys.argv[2:] or [v["id"] for v in load_state()["youtube"].values() if v.get("id")]
         for vid in ids:
             print(vid, "OK" if yt_ensure_ai_label(yt, vid) else "NOT CONFIRMED, check YouTube Studio")
+    elif cmd == "sync-playlists":
+        # Put every scheduled post that's already on the channel (incl. hand-uploaded ones) into its playlist.
+        yt = yt_client()
+        if not yt_can_manage_playlists(yt):
+            raise SystemExit("Run `auth-youtube` again first to grant playlist access.")
+        vids = yt_channel_videos(yt)
+        with urllib.request.urlopen(SCHEDULE_URL, timeout=60) as r:
+            everything = json.load(r)["posts"]
+        for p in everything:
+            vid = vids.get(p.get("yt_title", "").casefold())
+            if vid:
+                yt_add_to_playlist(yt, vid, p)
+                print(f"{p['key']:12} {PLAYLISTS[p['direction']][0]:14} {vid}")
     elif cmd == "status":
         status()
     elif cmd == "once":
