@@ -1,0 +1,41 @@
+{
+  "_notes": [
+    "Filament needs per model, matched against Spoolman spools.",
+    "'match' = words that must ALL appear in '<vendor> <filament name> <material> <colour name>' (case-insensitive).",
+    "'est_g' are rough starting estimates for ~80 mm figurines incl. purge. Replace with Bambu Studio's per-filament numbers after slicing.",
+    "'alt' = acceptable substitutes, tried in order if the main one is short."
+  ],
+  "models": {
+    "dumbo-octopus": [
+      {"role": "base + fade start", "match": ["bambu", "pla basic", "black"], "est_g": 45, "alt": [["keleidi", "black"]]},
+      {"role": "fade middle", "match": ["bambu", "pla basic", "magenta"], "est_g": 35, "alt": [["sunlu", "matte", "magenta"]]},
+      {"role": "body / head", "match": ["bambu", "pla basic", "pink"], "est_g": 45},
+      {"role": "highlights / mixing white", "match": ["bambu", "jade white"], "est_g": 15}
+    ],
+    "vampire-squid": [
+      {"role": "base + fade start", "match": ["bambu", "pla basic", "black"], "est_g": 45, "alt": [["keleidi", "black"]]},
+      {"role": "fade middle", "match": ["bambu", "maroon red"], "est_g": 35},
+      {"role": "cloak / body", "match": ["bambu", "matte", "dark red"], "est_g": 50},
+      {"role": "photophore spots (glow)", "match": ["luminous"], "est_g": 10}
+    ],
+    "anglerfish": [
+      {"role": "base + fade start", "match": ["bambu", "pla basic", "black"], "est_g": 45, "alt": [["keleidi", "black"]]},
+      {"role": "body", "match": ["matte", "terracotta"], "est_g": 60},
+      {"role": "teeth", "match": ["jade white"], "est_g": 5, "alt": [["marble", "white"]]},
+      {"role": "lure (glow)", "match": ["luminous"], "est_g": 8}
+    ],
+    "giant-isopod": [
+      {"role": "base", "match": ["bambu", "pla basic", "black"], "est_g": 35, "alt": [["keleidi", "black"]]},
+      {"role": "body", "match": ["matte", "lilac"], "est_g": 70}
+    ],
+    "scaly-foot-snail": [
+      {"role": "base / foot", "match": ["black"], "est_g": 40},
+      {"role": "shell", "match": ["silk", "black"], "est_g": 45},
+      {"role": "scale highlights", "match": ["silk", "silver"], "est_g": 15, "alt": [["sunlu", "gold"]]}
+    ],
+    "olympus-mons-tile": [
+      {"role": "relief tile", "match": ["matte", "terracotta"], "est_g": 70, "alt": [["matte", "dark red"], ["pumpkin orange"]]}
+    ]
+  },
+  "low_stock_g": 150
+}
