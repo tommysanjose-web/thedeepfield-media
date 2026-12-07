@@ -50,6 +50,8 @@ def main():
     now = dt.datetime.now(UK)
     due = []
     for p in sched["posts"]:
+        if "platforms" in p and "instagram" not in p["platforms"]:
+            continue  # e.g. TikTok-only re-runs
         when = dt.datetime.fromisoformat(p["when"]).replace(tzinfo=UK)
         if (a.only and p["key"] == a.only) or (not a.only and now - dt.timedelta(minutes=15) <= when <= now + dt.timedelta(minutes=a.window)):
             due.append((when, p))

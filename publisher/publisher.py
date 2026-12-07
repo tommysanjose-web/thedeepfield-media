@@ -63,7 +63,7 @@ def load_schedule():
         posts = json.load(r)["posts"]
     for p in posts:
         p["when_dt"] = dt.datetime.fromisoformat(p["when"]).replace(tzinfo=UK)
-    return [p for p in posts if p["key"] >= START_FROM]
+    return [p for p in posts if p["key"] >= START_FROM and ("platforms" not in p or "youtube" in p["platforms"])]
 
 
 def download(url, suffix):
