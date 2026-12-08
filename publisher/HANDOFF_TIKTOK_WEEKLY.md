@@ -14,6 +14,9 @@
 Entries with `"platforms": ["tiktok"]` (e.g. key `2026-W49/05R`) are **TikTok-only re-runs**: schedule them like any other post at their own time.
 Use their own `video`/`cover` URLs (re-run folder), not the original's. Instagram/YouTube skip them automatically.
 
+## Not for TikTok
+Skip any entry whose `platforms` list doesn't include `"tiktok"` (e.g. the monthly YouTube compilation, key ending `/C`). Entries with no `platforms` field go everywhere.
+
 ## Steps (each post due within the next 10 days that isn't already scheduled)
 1. Download `video` (and `cover`) from the URLs.
 2. Open **https://www.tiktok.com/tiktokstudio/upload** signed in as **@thedeepfieldhq**. Check the avatar/name before uploading.
