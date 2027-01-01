@@ -675,6 +675,19 @@
         "tiktok"
       ],
       "rerun_of": "2026-W49/06"
+    },
+    {
+      "key": "2026-W53/C",
+      "when": "2027-01-03T11:00",
+      "caption": "Older Than America: 8 True Stories From Deep Sea and Deep Space | Best of December",
+      "platforms": [
+        "youtube"
+      ],
+      "video": "https://raw.githubusercontent.com/tommysanjose-web/thedeepfield-media/main/compilations/2026-12/final.mp4",
+      "cover": "https://raw.githubusercontent.com/tommysanjose-web/thedeepfield-media/main/compilations/2026-12/thumb.jpg",
+      "yt_title": "Older Than America: 8 True Stories From Deep Sea and Deep Space | Best of December",
+      "yt_description": "A shark that may be older than the United States, a black hole that hums, and a volcano so big you wouldn't notice you were standing on it. Eight true stories from the deep sea and deep space.\n\nChapters\n0:00 Intro\n0:09 The shark older than America\n0:55 The black hole that hums\n1:36 What happens when a whale dies\n2:19 The volcano you wouldn't notice\n2:57 The snail with iron armor\n3:41 The ocean under Europa's ice\n4:26 The biggest waterfall on Earth\n5:11 The pale blue dot\n\nEvery fact is checked against NASA, NOAA, ESA or published research.\nNew Shorts every day: deep sea ↓ and deep space ↑.\nVisuals include AI-generated illustrations.\n\n#deepsea #space #science",
+      "kind": "compilation"
     }
   ]
 }
